@@ -62,8 +62,6 @@ export const TickerTable = React.memo(function TickerTable({
     return 'N/A'
   }
 
-  const displayTickers = sortedTickers.slice(0, 20)
-
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-12 gap-4 px-4 py-3 border-b border-zinc-700 text-xs font-mono text-zinc-400 sticky top-0 bg-[#0a0e27]">
@@ -74,8 +72,8 @@ export const TickerTable = React.memo(function TickerTable({
         <div className="col-span-2 text-right">Range %</div>
       </div>
 
-      <div className="space-y-1 overflow-y-auto max-h-96">
-        {displayTickers.map((ticker) => (
+      <div className="space-y-1 overflow-y-auto max-h-[600px]">
+        {sortedTickers.map((ticker) => (
           <button
             key={ticker.symbol}
             onClick={() => onSelectTicker(ticker.symbol)}
@@ -104,11 +102,9 @@ export const TickerTable = React.memo(function TickerTable({
         ))}
       </div>
 
-      {tickers.length > 20 && (
-        <div className="px-4 py-2 text-xs text-zinc-500 text-center border-t border-zinc-800">
-          Showing {displayTickers.length} of {tickers.length} tickers
-        </div>
-      )}
+      <div className="px-4 py-2 text-xs text-zinc-500 text-center border-t border-zinc-800">
+        {tickers.length} ranging tickers found
+      </div>
     </div>
   )
 })

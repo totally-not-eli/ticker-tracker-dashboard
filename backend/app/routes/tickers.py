@@ -200,91 +200,68 @@ async def get_zscore_analysis(
     timeframe: str = Query("daily", regex="^(daily|weekly|monthly|quarterly)$")
 ):
     """
-    Get Z-score analysis for all tickers across selected timeframe.
-    
+    Get Z-score analysis for all tickers across all timeframes.
+
     Z-Score shows how many standard deviations away from the mean a price is.
     Values > 2 or < -2 typically indicate overbought/oversold conditions.
-    
+
     Args:
-        timeframe: Analysis timeframe - 'daily', 'weekly', 'monthly', or 'quarterly'
-    
-    Returns tickers with their Z-scores, sorted by deviation.
+        timeframe: Primary sort timeframe - 'daily', 'weekly', 'monthly', or 'quarterly'
+
+    Returns tickers with their Z-scores across all timeframes, sorted by the selected one.
     """
-    if not bybit_service:
-        raise HTTPException(status_code=500, detail="Services not initialized")
-    
+    if not cache_service:
+        raise HTTPException(status_code=500, detail="Cache service not initialized")
+
     try:
-        symbols = await bybit_service.fetch_all_deriv_symbols()
+        # Use aggregator-cached data which already has all 4 timeframes
+        cached_analyses = await cache_service.get_all_cached_analyses()
+
+        if not cached_analyses:
+            logger.warning("No cached analyses found - aggregator may still be running")
+            return ZScoreResponse(
+                tickers=[],
+                total_count=0,
+                timeframe=timeframe,
+                timestamp=datetime.utcnow()
+            )
 
         zscore_data = []
-        
-        # Interval mapping for each timeframe
-        interval_map = {
-            "daily": "D",
-            "weekly": "W",
-            "monthly": "M",
-            "quarterly": "M"  # Use monthly for quarterly, will aggregate
-        }
-        
-        interval = interval_map[timeframe]
-        
-        # Analyze each symbol
-        for symbol in symbols[:100]:  # Limit for performance
+        for symbol, analysis in cached_analyses.items():
             try:
-                klines = await bybit_service.fetch_kline_history(
-                    symbol=symbol,
-                    interval=interval,
-                    limit=100
-                )
-
-                if not klines or len(klines) < 30:
+                zs = analysis.get("zscore_analysis", {})
+                if not zs:
                     continue
 
-                # Calculate Z-score
-                zscore = AnalysisService.calculate_zscore(
-                    [float(k[4]) for k in klines],
-                    window=30
-                )
-
-                # Get current price
-                tickers = await bybit_service.fetch_tickers()
-                current_price = tickers.get(symbol, {}).get("price", 0)
-                
                 zscore_entry = ZScoreData(
                     symbol=symbol,
-                    daily=zscore if timeframe == "daily" else 0.0,
-                    weekly=zscore if timeframe == "weekly" else 0.0,
-                    monthly=zscore if timeframe == "monthly" else 0.0,
-                    quarterly=zscore if timeframe == "quarterly" else 0.0,
-                    current_price=current_price,
+                    daily=float(zs.get("daily", 0)),
+                    weekly=float(zs.get("weekly", 0)),
+                    monthly=float(zs.get("monthly", 0)),
+                    quarterly=float(zs.get("quarterly", 0)),
+                    current_price=float(zs.get("current_price", 0)),
                     timestamp=datetime.utcnow()
                 )
                 zscore_data.append(zscore_entry)
-            
             except Exception as e:
-                logger.warning(f"Error calculating Z-score for {symbol}: {e}")
+                logger.warning(f"Error processing cached Z-score for {symbol}: {e}")
                 continue
-        
-        # Sort by Z-score absolute value (most extreme first)
+
+        # Sort by selected timeframe's absolute Z-score
         zscore_data.sort(
-            key=lambda x: abs(
-                x.daily if timeframe == "daily" else
-                x.weekly if timeframe == "weekly" else
-                x.monthly if timeframe == "monthly" else
-                x.quarterly
-            ),
+            key=lambda x: abs(getattr(x, timeframe, 0)),
             reverse=True
         )
-        
+
         return ZScoreResponse(
             tickers=zscore_data,
             total_count=len(zscore_data),
             timeframe=timeframe,
             timestamp=datetime.utcnow()
         )
-    
+
     except Exception as e:
-        logger.error(f"Error analyzing Z-scores: {e}")
+        logger.error(f"Error fetching Z-scores: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

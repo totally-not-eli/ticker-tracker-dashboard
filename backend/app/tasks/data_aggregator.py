@@ -205,5 +205,5 @@ class DataAggregator:
             await self.cache_service.set_analysis_cache(
                 symbol,
                 analysis_data,
-                ttl=300
+                ttl=600
             )
