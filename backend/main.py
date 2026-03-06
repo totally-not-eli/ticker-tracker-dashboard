@@ -53,7 +53,7 @@ async def lifespan(app: FastAPI):
     data_aggregator = DataAggregator(
         bybit_service,
         cache_service,
-        interval=int(os.getenv("AGGREGATOR_INTERVAL", "60"))
+        interval=int(os.getenv("AGGREGATOR_INTERVAL", "180"))
     )
     await data_aggregator.start()
     
@@ -70,9 +70,12 @@ async def lifespan(app: FastAPI):
     if ticker_broadcaster:
         await ticker_broadcaster.stop()
     
+    if bybit_service:
+        await bybit_service.close()
+
     if cache_service:
         await cache_service.disconnect()
-    
+
     logger.info("Application shut down successfully")
 
 

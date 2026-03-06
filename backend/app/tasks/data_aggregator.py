@@ -17,7 +17,7 @@ class DataAggregator:
         self,
         bybit_service: BybitService,
         cache_service: CacheService,
-        interval: int = 60
+        interval: int = 180
     ):
         """
         Initialize data aggregator.
@@ -84,9 +84,8 @@ class DataAggregator:
         
         try:
             # Fetch all symbols
-            async with self.bybit_service:
-                symbols = await self.bybit_service.fetch_all_deriv_symbols()
-                tickers_data = await self.bybit_service.fetch_tickers()
+            symbols = await self.bybit_service.fetch_all_deriv_symbols()
+            tickers_data = await self.bybit_service.fetch_tickers()
             
             logger.info(f"Aggregating data for {len(symbols)} symbols")
             
@@ -141,22 +140,21 @@ class DataAggregator:
             symbol: Trading pair to analyze
         """
         # Fetch klines
-        async with self.bybit_service:
-            klines_daily = await self.bybit_service.fetch_kline_history(
-                symbol=symbol,
-                interval="D",
-                limit=100
-            )
-            klines_weekly = await self.bybit_service.fetch_kline_history(
-                symbol=symbol,
-                interval="W",
-                limit=100
-            )
-            klines_monthly = await self.bybit_service.fetch_kline_history(
-                symbol=symbol,
-                interval="M",
-                limit=100
-            )
+        klines_daily = await self.bybit_service.fetch_kline_history(
+            symbol=symbol,
+            interval="D",
+            limit=100
+        )
+        klines_weekly = await self.bybit_service.fetch_kline_history(
+            symbol=symbol,
+            interval="W",
+            limit=100
+        )
+        klines_monthly = await self.bybit_service.fetch_kline_history(
+            symbol=symbol,
+            interval="M",
+            limit=100
+        )
         
         if not klines_daily or len(klines_daily) < 20:
             return

@@ -8,37 +8,39 @@ logger = logging.getLogger(__name__)
 
 class BybitService:
     """Service for fetching data from Bybit API"""
-    
+
     BASE_URL = "https://api.bybit.com"
     API_VERSION = "/v5"
-    
+
     def __init__(self):
         self.session: Optional[aiohttp.ClientSession] = None
-    
-    async def __aenter__(self):
-        self.session = aiohttp.ClientSession()
-        return self
-    
-    async def __aexit__(self, exc_type, exc_val, exc_tb):
-        if self.session:
+
+    async def ensure_session(self):
+        """Create session if it doesn't exist or was closed."""
+        if self.session is None or self.session.closed:
+            self.session = aiohttp.ClientSession()
+
+    async def close(self):
+        """Close the session."""
+        if self.session and not self.session.closed:
             await self.session.close()
-    
+            self.session = None
+
     async def _make_request(
-        self, 
-        method: str, 
-        endpoint: str, 
+        self,
+        method: str,
+        endpoint: str,
         params: Optional[Dict] = None
     ) -> Dict:
         """Make API request to Bybit"""
-        if not self.session:
-            self.session = aiohttp.ClientSession()
-        
+        await self.ensure_session()
+
         url = f"{self.BASE_URL}{self.API_VERSION}{endpoint}"
-        
+
         try:
             async with self.session.request(
-                method, 
-                url, 
+                method,
+                url,
                 params=params,
                 timeout=aiohttp.ClientTimeout(total=30)
             ) as response:

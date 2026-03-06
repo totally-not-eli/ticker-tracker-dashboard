@@ -58,8 +58,7 @@ async def get_tickers_list():
                 )
         
         # Fetch from Bybit
-        async with bybit_service:
-            tickers_data = await bybit_service.fetch_tickers()
+        tickers_data = await bybit_service.fetch_tickers()
         
         tickers = [
             Ticker(
@@ -110,20 +109,18 @@ async def get_ranging_tickers(
         raise HTTPException(status_code=500, detail="Services not initialized")
     
     try:
-        async with bybit_service:
-            symbols = await bybit_service.fetch_all_deriv_symbols()
-        
+        symbols = await bybit_service.fetch_all_deriv_symbols()
+
         ranging_tickers = []
-        
+
         # Analyze each symbol
         for symbol in symbols[:50]:  # Limit to 50 for performance
             try:
-                async with bybit_service:
-                    klines = await bybit_service.fetch_kline_history(
-                        symbol=symbol,
-                        interval="D",
-                        limit=100
-                    )
+                klines = await bybit_service.fetch_kline_history(
+                    symbol=symbol,
+                    interval="D",
+                    limit=100
+                )
                 
                 if not klines or len(klines) < 20:
                     continue
@@ -149,8 +146,7 @@ async def get_ranging_tickers(
                 
                 if is_ranging:
                     # Get current price
-                    async with bybit_service:
-                        tickers = await bybit_service.fetch_tickers()
+                    tickers = await bybit_service.fetch_tickers()
                     current_price = tickers.get(symbol, {}).get("price", 0)
                     
                     range_analysis = RangeAnalysis(
@@ -218,9 +214,8 @@ async def get_zscore_analysis(
         raise HTTPException(status_code=500, detail="Services not initialized")
     
     try:
-        async with bybit_service:
-            symbols = await bybit_service.fetch_all_deriv_symbols()
-        
+        symbols = await bybit_service.fetch_all_deriv_symbols()
+
         zscore_data = []
         
         # Interval mapping for each timeframe
@@ -236,25 +231,23 @@ async def get_zscore_analysis(
         # Analyze each symbol
         for symbol in symbols[:100]:  # Limit for performance
             try:
-                async with bybit_service:
-                    klines = await bybit_service.fetch_kline_history(
-                        symbol=symbol,
-                        interval=interval,
-                        limit=100
-                    )
-                
+                klines = await bybit_service.fetch_kline_history(
+                    symbol=symbol,
+                    interval=interval,
+                    limit=100
+                )
+
                 if not klines or len(klines) < 30:
                     continue
-                
+
                 # Calculate Z-score
                 zscore = AnalysisService.calculate_zscore(
                     [float(k[4]) for k in klines],
                     window=30
                 )
-                
+
                 # Get current price
-                async with bybit_service:
-                    tickers = await bybit_service.fetch_tickers()
+                tickers = await bybit_service.fetch_tickers()
                 current_price = tickers.get(symbol, {}).get("price", 0)
                 
                 zscore_entry = ZScoreData(
@@ -320,28 +313,27 @@ async def get_ticker_analysis(symbol: str):
                 return TickerAnalysis(**cached)
         
         # Fetch kline data across all timeframes
-        async with bybit_service:
-            klines_daily = await bybit_service.fetch_kline_history(
-                symbol=symbol,
-                interval="D",
-                limit=100
-            )
-            klines_weekly = await bybit_service.fetch_kline_history(
-                symbol=symbol,
-                interval="W",
-                limit=100
-            )
-            klines_monthly = await bybit_service.fetch_kline_history(
-                symbol=symbol,
-                interval="M",
-                limit=100
-            )
-            klines_quarterly = await bybit_service.fetch_kline_history(
-                symbol=symbol,
-                interval="M",
-                limit=100
-            )
-            tickers = await bybit_service.fetch_tickers()
+        klines_daily = await bybit_service.fetch_kline_history(
+            symbol=symbol,
+            interval="D",
+            limit=100
+        )
+        klines_weekly = await bybit_service.fetch_kline_history(
+            symbol=symbol,
+            interval="W",
+            limit=100
+        )
+        klines_monthly = await bybit_service.fetch_kline_history(
+            symbol=symbol,
+            interval="M",
+            limit=100
+        )
+        klines_quarterly = await bybit_service.fetch_kline_history(
+            symbol=symbol,
+            interval="M",
+            limit=100
+        )
+        tickers = await bybit_service.fetch_tickers()
         
         current_price = tickers.get(symbol, {}).get("price", 0)
         
