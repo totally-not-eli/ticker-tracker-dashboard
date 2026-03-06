@@ -11,6 +11,8 @@ psycopg2-binary==2.9.9
 redis==5.0.1
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
-aiohttp
-numpy
-pandas
+aiohttp>=3.9.0
+numpy>=1.24.0
+pandas>=2.0.0
+pandas-ta>=0.3.14
+python-multipart>=0.0.6
