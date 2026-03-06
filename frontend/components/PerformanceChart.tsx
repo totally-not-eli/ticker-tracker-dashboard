@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
-import { createChart, ColorType, IChartApi, LineData, Time, SeriesType } from 'lightweight-charts'
+import { createChart, ColorType, IChartApi, LineData, Time, LineSeries } from 'lightweight-charts'
 import { useDashboardStore } from '@/lib/store'
 
 const MAJORS = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT']
@@ -82,10 +82,10 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ data }) => {
         value: d.change24hPct,
       }))
 
-      const lineSeries = chart.addSeries({
+      const lineSeries = chart.addSeries(LineSeries, {
         color: colors[symbol as keyof typeof colors] || '#888',
         lineWidth: 2,
-      } as any)
+      })
       lineSeries.setData(lineData)
     })
 
@@ -142,11 +142,11 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ data }) => {
       const hue = (colorIdx * 360) / visibleTickers.size
       const color = `hsl(${hue}, 70%, 50%)`
 
-      const lineSeries = chart.addSeries({
+      const lineSeries = chart.addSeries(LineSeries, {
         color,
         lineWidth: 1,
         title: symbol,
-      } as any)
+      })
       lineSeries.setData(lineData)
       colorIdx++
     })
