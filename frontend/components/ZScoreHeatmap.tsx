@@ -74,7 +74,7 @@ export const ZScoreHeatmap = React.memo(function ZScoreHeatmap({
           </div>
 
           {/* Heatmap Grid */}
-          <div className="space-y-1">
+          <div className="space-y-1 max-h-[600px] overflow-y-auto">
             {sortedTickers.map((ticker) => (
               <div
                 key={ticker.symbol}
