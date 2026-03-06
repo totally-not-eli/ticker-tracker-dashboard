@@ -39,6 +39,7 @@ backend/.venv
 backend/venv/
 backend/ENV/
 backend/env/
+backend/**/*.pyc
 
 # IDEs
 .vscode/
