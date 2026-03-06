@@ -6,6 +6,7 @@ import { TickerTable } from '@/components/TickerTable'
 import { ZScoreMatrix } from '@/components/ZScoreMatrix'
 import { ZScoreHeatmap } from '@/components/ZScoreHeatmap'
 import { LiveTicker } from '@/components/LiveTicker'
+import PerformanceChart from '@/components/PerformanceChart'
 import { useDashboardStore } from '@/lib/store'
 import { api } from '@/lib/api'
 import { useRouter } from 'next/navigation'
@@ -17,6 +18,7 @@ export default function Dashboard() {
     tickers,
     rangingTickers,
     zscores,
+    performanceData,
     loadingTickers,
     loadingRanging,
     loadingZScores,
@@ -27,6 +29,7 @@ export default function Dashboard() {
     setTickers,
     setRangingTickers,
     setZScores,
+    setPerformanceData,
     setLoadingTickers,
     setLoadingRanging,
     setLoadingZScores,
@@ -38,6 +41,24 @@ export default function Dashboard() {
   } = useDashboardStore()
 
   const [initialLoad, setInitialLoad] = useState(true)
+
+  // Fetch performance data
+  useEffect(() => {
+    const fetchPerformance = async () => {
+      try {
+        const data = await api.fetchPerformance()
+        setPerformanceData(data.data)
+      } catch (error) {
+        console.error('Failed to fetch performance data:', error)
+      }
+    }
+
+    if (initialLoad) {
+      fetchPerformance()
+      const interval = setInterval(fetchPerformance, 30000)
+      return () => clearInterval(interval)
+    }
+  }, [initialLoad, setPerformanceData])
 
   // Fetch ticker list
   useEffect(() => {
@@ -122,6 +143,13 @@ export default function Dashboard() {
       <Header />
 
       <main className="max-w-full overflow-x-auto">
+        {/* Performance Comparison Charts */}
+        {performanceData.length > 0 && (
+          <div className="p-6 border-b border-zinc-800">
+            <PerformanceChart data={performanceData} />
+          </div>
+        )}
+
         {/* Top panels: Ranging Tickers + Z-Score Leaders */}
         <div className="grid grid-cols-2 gap-0 border-b border-zinc-800">
           {/* Panel 1: Ranging Tickers */}

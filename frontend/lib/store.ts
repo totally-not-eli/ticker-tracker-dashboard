@@ -10,12 +10,25 @@ import {
   Timeframe,
 } from './types'
 
+interface PerformanceData {
+  symbol: string
+  change24hPct: number
+  timestamp: Date
+}
+
+interface PerformanceGroup {
+  name: string
+  visible: boolean
+  tickers: Set<string>
+}
+
 interface DashboardStore {
   // Data
   tickers: Ticker[]
   rangingTickers: RangeAnalysis[]
   zscores: ZScoreData[]
   selectedSymbol: string | null
+  performanceData: PerformanceData[]
   
   // Loading states
   loadingTickers: boolean
@@ -27,6 +40,15 @@ interface DashboardStore {
   method: Method
   currentTimeframe: Timeframe
   
+  // Performance chart groups
+  groupVisibility: {
+    majors: boolean
+    l1: boolean
+    l2: boolean
+    other: boolean
+  }
+  selectedTickersInGroups: Set<string>
+  
   // WebSocket
   isConnected: boolean
   lastUpdate: Date | null
@@ -36,6 +58,7 @@ interface DashboardStore {
   setRangingTickers: (tickers: RangeAnalysis[]) => void
   setZScores: (scores: ZScoreData[]) => void
   setSelectedSymbol: (symbol: string | null) => void
+  setPerformanceData: (data: PerformanceData[]) => void
   
   setLoadingTickers: (loading: boolean) => void
   setLoadingRanging: (loading: boolean) => void
@@ -44,6 +67,10 @@ interface DashboardStore {
   setSortBy: (sortBy: SortBy) => void
   setMethod: (method: Method) => void
   setCurrentTimeframe: (timeframe: Timeframe) => void
+  
+  setGroupVisibility: (group: 'majors' | 'l1' | 'l2' | 'other', visible: boolean) => void
+  toggleSelectedTicker: (symbol: string) => void
+  resetPerformanceSelections: () => void
   
   setIsConnected: (connected: boolean) => void
   setLastUpdate: (date: Date) => void
@@ -58,6 +85,7 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
   rangingTickers: [],
   zscores: [],
   selectedSymbol: null,
+  performanceData: [],
   
   loadingTickers: false,
   loadingRanging: false,
@@ -67,6 +95,14 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
   method: 'all',
   currentTimeframe: 'daily',
   
+  groupVisibility: {
+    majors: true,
+    l1: true,
+    l2: true,
+    other: true,
+  },
+  selectedTickersInGroups: new Set(),
+  
   isConnected: false,
   lastUpdate: null,
   
@@ -75,6 +111,7 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
   setRangingTickers: (rangingTickers) => set({ rangingTickers }),
   setZScores: (zscores) => set({ zscores }),
   setSelectedSymbol: (selectedSymbol) => set({ selectedSymbol }),
+  setPerformanceData: (performanceData) => set({ performanceData }),
   
   setLoadingTickers: (loadingTickers) => set({ loadingTickers }),
   setLoadingRanging: (loadingRanging) => set({ loadingRanging }),
@@ -83,6 +120,36 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
   setSortBy: (sortBy) => set({ sortBy }),
   setMethod: (method) => set({ method }),
   setCurrentTimeframe: (currentTimeframe) => set({ currentTimeframe }),
+  
+  setGroupVisibility: (group, visible) =>
+    set((state) => ({
+      groupVisibility: {
+        ...state.groupVisibility,
+        [group]: visible,
+      },
+    })),
+    
+  toggleSelectedTicker: (symbol) =>
+    set((state) => {
+      const newSelected = new Set(state.selectedTickersInGroups)
+      if (newSelected.has(symbol)) {
+        newSelected.delete(symbol)
+      } else {
+        newSelected.add(symbol)
+      }
+      return { selectedTickersInGroups: newSelected }
+    }),
+    
+  resetPerformanceSelections: () =>
+    set({
+      groupVisibility: {
+        majors: true,
+        l1: true,
+        l2: true,
+        other: true,
+      },
+      selectedTickersInGroups: new Set(),
+    }),
   
   setIsConnected: (isConnected) => set({ isConnected }),
   setLastUpdate: (lastUpdate) => set({ lastUpdate }),

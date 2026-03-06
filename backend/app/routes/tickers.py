@@ -105,50 +105,47 @@ async def get_ranging_tickers(
     
     Returns tickers that are currently ranging with analysis details.
     """
-    if not bybit_service:
-        raise HTTPException(status_code=500, detail="Services not initialized")
+    if not cache_service:
+        raise HTTPException(status_code=500, detail="Cache service not initialized")
     
     try:
-        symbols = await bybit_service.fetch_all_deriv_symbols()
-
+        # Get all cached analyses
+        cached_analyses = await cache_service.get_all_cached_analyses()
+        
+        if not cached_analyses:
+            logger.warning("No cached analyses found - aggregator may still be running")
+            return RangeTickerResponse(
+                tickers=[],
+                total_count=0,
+                sort_by=sort_by,
+                method=method,
+                timestamp=datetime.utcnow()
+            )
+        
         ranging_tickers = []
-
-        # Analyze each symbol
-        for symbol in symbols[:50]:  # Limit to 50 for performance
+        
+        # Filter for ranging tickers from cache
+        for symbol, analysis in cached_analyses.items():
             try:
-                klines = await bybit_service.fetch_kline_history(
-                    symbol=symbol,
-                    interval="D",
-                    limit=100
-                )
+                range_data = analysis.get("range_analysis", {})
                 
-                if not klines or len(klines) < 20:
+                if not range_data:
                     continue
                 
-                # Analyze using selected method(s)
-                bb_analysis = None
-                atr_analysis = None
-                
-                if method in ["all", "bollinger"]:
-                    bb_analysis = AnalysisService.detect_range_bollinger(klines)
-                
-                if method in ["all", "atr"]:
-                    atr_analysis = AnalysisService.detect_range_atr(klines)
+                bb_analysis = range_data.get("bollinger")
+                atr_analysis = range_data.get("atr")
                 
                 # Check if ranging (based on method)
                 is_ranging = False
-                if method == "bollinger" and bb_analysis and bb_analysis["is_ranging"]:
+                if method == "bollinger" and bb_analysis and bb_analysis.get("is_ranging"):
                     is_ranging = True
-                elif method == "atr" and atr_analysis and atr_analysis["is_ranging"]:
+                elif method == "atr" and atr_analysis and atr_analysis.get("is_ranging"):
                     is_ranging = True
                 elif method == "all" and bb_analysis and atr_analysis:
-                    is_ranging = bb_analysis["is_ranging"] or atr_analysis["is_ranging"]
+                    is_ranging = bb_analysis.get("is_ranging") or atr_analysis.get("is_ranging")
                 
                 if is_ranging:
-                    # Get current price
-                    tickers = await bybit_service.fetch_tickers()
-                    current_price = tickers.get(symbol, {}).get("price", 0)
-                    
+                    current_price = analysis.get("current_price", 0)
                     range_analysis = RangeAnalysis(
                         symbol=symbol,
                         bollinger=BollingerBandAnalysis(**bb_analysis) if bb_analysis else None,
@@ -158,7 +155,7 @@ async def get_ranging_tickers(
                     ranging_tickers.append(range_analysis)
             
             except Exception as e:
-                logger.warning(f"Error analyzing {symbol}: {e}")
+                logger.warning(f"Error processing cached analysis for {symbol}: {e}")
                 continue
         
         # Sort results

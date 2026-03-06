@@ -174,6 +174,13 @@ class DataAggregator:
         
         # Cache analysis
         if self.cache_service:
+            # Ensure all boolean values are actual booleans, not strings
+            bb_analysis = dict(bb_analysis)  # Make a copy
+            bb_analysis["is_ranging"] = bool(bb_analysis["is_ranging"])  # Ensure it's a bool
+            
+            atr_analysis = dict(atr_analysis)  # Make a copy
+            atr_analysis["is_ranging"] = bool(atr_analysis["is_ranging"])  # Ensure it's a bool
+            
             analysis_data = {
                 "symbol": symbol,
                 "current_price": float(klines_daily[-1][4]) if klines_daily else 0,

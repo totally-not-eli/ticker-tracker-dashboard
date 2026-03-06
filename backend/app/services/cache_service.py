@@ -7,6 +7,18 @@ from datetime import datetime, timedelta
 logger = logging.getLogger(__name__)
 
 
+class DateTimeEncoder(json.JSONEncoder):
+    """Custom JSON encoder for datetime objects and other special types"""
+    def default(self, obj):
+        # Only handle datetime and timedelta
+        if isinstance(obj, datetime):
+            return obj.isoformat()
+        if isinstance(obj, timedelta):
+            return obj.total_seconds()
+        # For everything else, let the parent class handle it or raise an error
+        return super().default(obj)
+
+
 class CacheService:
     """Service for caching ticker data using Redis"""
     
@@ -63,7 +75,7 @@ class CacheService:
             await self.redis.setex(
                 "tickers:all",
                 ttl,
-                json.dumps(data, default=str)
+                json.dumps(data, cls=DateTimeEncoder)
             )
         except Exception as e:
             logger.error(f"Error setting tickers cache: {e}")
@@ -103,7 +115,7 @@ class CacheService:
             await self.redis.setex(
                 f"analysis:{symbol}",
                 ttl,
-                json.dumps(data, default=str)
+                json.dumps(data, cls=DateTimeEncoder)
             )
         except Exception as e:
             logger.error(f"Error setting analysis cache for {symbol}: {e}")
@@ -183,7 +195,7 @@ class CacheService:
             await self.redis.setex(
                 f"klines:{symbol}:{interval}",
                 ttl,
-                json.dumps(klines, default=str)
+                json.dumps(klines, cls=DateTimeEncoder)
             )
         except Exception as e:
             logger.error(f"Error caching klines for {symbol}: {e}")

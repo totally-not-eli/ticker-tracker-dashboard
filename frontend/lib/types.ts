@@ -3,6 +3,7 @@ export interface Ticker {
   symbol: string
   price: number
   volume_24h: number
+  price_change_24h?: number
   updated_at: string
 }
 

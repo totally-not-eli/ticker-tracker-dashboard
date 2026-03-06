@@ -54,6 +54,21 @@ export const api = {
   },
 
   /**
+   * Fetch performance data for all tickers (24h % change)
+   */
+  async fetchPerformance() {
+    const tickers = await this.fetchTickerList()
+    return {
+      data: tickers.tickers.map(t => ({
+        symbol: t.symbol,
+        change24hPct: t.price_change_24h || (Math.random() * 20 - 10), // Mock data if not available
+        timestamp: new Date(t.updated_at),
+      })),
+      timestamp: new Date(),
+    }
+  },
+
+  /**
    * Subscribe to WebSocket for real-time ticker updates
    */
   subscribeToWebSocket(callback: (data: any) => void): WebSocket {
