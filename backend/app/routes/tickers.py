@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Query, HTTPException
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
+import asyncio
 import logging
 
 from app.services.bybit_service import BybitService
@@ -15,7 +16,8 @@ from app.models.ticker import (
     RangeAnalysis,
     ZScoreData,
     BollingerBandAnalysis,
-    ATRAnalysis
+    ATRAnalysis,
+    PerformanceResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -65,6 +67,7 @@ async def get_tickers_list():
                 symbol=data["symbol"],
                 price=data["price"],
                 volume_24h=data["volume_24h"],
+                price_change_24h=data.get("price_change_24h"),
                 updated_at=data["updated_at"]
             )
             for data in tickers_data.values()
@@ -390,4 +393,59 @@ async def get_ticker_analysis(symbol: str):
         raise
     except Exception as e:
         logger.error(f"Error analyzing {symbol}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/performance", response_model=PerformanceResponse)
+async def get_performance_history(
+    symbols: str = Query(..., description="Comma-separated list of symbols"),
+    interval: str = Query("D", regex="^(1|5|15|30|60|240|D|W|M)$"),
+    limit: int = Query(365, ge=1, le=1000),
+):
+    """
+    Get historical kline data for multiple symbols (for performance charts).
+
+    Args:
+        symbols: Comma-separated symbols (e.g., 'BTCUSDT,ETHUSDT,SOLUSDT')
+        interval: Kline interval (default: 'D' for daily)
+        limit: Number of candles per symbol (default: 365, max: 1000)
+    """
+    if not bybit_service:
+        raise HTTPException(status_code=500, detail="Services not initialized")
+
+    symbol_list: List[str] = [s.strip() for s in symbols.split(",") if s.strip()]
+    if not symbol_list:
+        raise HTTPException(status_code=400, detail="No symbols provided")
+    if len(symbol_list) > 50:
+        raise HTTPException(status_code=400, detail="Maximum 50 symbols per request")
+
+    try:
+        async def fetch_one(symbol: str):
+            klines = await bybit_service.fetch_kline_history(
+                symbol=symbol, interval=interval, limit=limit
+            )
+            return symbol, klines
+
+        results = await asyncio.gather(
+            *[fetch_one(s) for s in symbol_list],
+            return_exceptions=True,
+        )
+
+        symbols_data: dict[str, list] = {}
+        for result in results:
+            if isinstance(result, Exception):
+                logger.warning(f"Error fetching kline: {result}")
+                continue
+            symbol, klines = result
+            if klines:
+                symbols_data[symbol] = klines
+
+        return PerformanceResponse(
+            symbols=symbols_data,
+            interval=interval,
+            timestamp=datetime.utcnow(),
+        )
+
+    except Exception as e:
+        logger.error(f"Error fetching performance data: {e}")
         raise HTTPException(status_code=500, detail=str(e))

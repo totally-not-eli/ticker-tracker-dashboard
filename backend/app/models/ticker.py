@@ -8,7 +8,15 @@ class Ticker(BaseModel):
     symbol: str
     price: float
     volume_24h: float
+    price_change_24h: Optional[float] = None
     updated_at: datetime
+
+
+class PerformanceResponse(BaseModel):
+    """Response for historical performance data"""
+    symbols: dict[str, list[list]]  # symbol -> [[timestamp, open, high, low, close, volume, turnover], ...]
+    interval: str
+    timestamp: datetime
 
 
 class PriceHistory(BaseModel):

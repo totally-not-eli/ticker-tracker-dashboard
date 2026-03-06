@@ -10,10 +10,18 @@ import {
   Timeframe,
 } from './types'
 
+interface KlinePoint {
+  time: number  // unix timestamp in seconds
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+}
+
 interface PerformanceData {
   symbol: string
-  change24hPct: number
-  timestamp: Date
+  klines: KlinePoint[]
 }
 
 interface PerformanceGroup {

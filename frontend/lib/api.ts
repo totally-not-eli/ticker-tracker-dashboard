@@ -3,6 +3,7 @@ import {
   RangeTickerResponse,
   ZScoreResponse,
   TickerAnalysis,
+  PerformanceHistoryResponse,
   SortBy,
   Method,
   Timeframe,
@@ -54,18 +55,18 @@ export const api = {
   },
 
   /**
-   * Fetch performance data for all tickers (24h % change)
+   * Fetch historical kline data for performance charts
    */
-  async fetchPerformance() {
-    const tickers = await this.fetchTickerList()
-    return {
-      data: tickers.tickers.map(t => ({
-        symbol: t.symbol,
-        change24hPct: t.price_change_24h || (Math.random() * 20 - 10), // Mock data if not available
-        timestamp: new Date(t.updated_at),
-      })),
-      timestamp: new Date(),
-    }
+  async fetchPerformanceHistory(
+    symbols: string[],
+    interval: string = 'D',
+    limit: number = 365,
+  ): Promise<PerformanceHistoryResponse> {
+    const response = await fetch(
+      `${API_BASE_URL}/tickers/performance?symbols=${symbols.join(',')}&interval=${interval}&limit=${limit}`
+    )
+    if (!response.ok) throw new Error(`Failed to fetch performance data: ${response.statusText}`)
+    return response.json()
   },
 
   /**

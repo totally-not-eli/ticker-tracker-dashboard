@@ -42,12 +42,27 @@ export default function Dashboard() {
 
   const [initialLoad, setInitialLoad] = useState(true)
 
-  // Fetch performance data
+  // Fetch performance data (1 year of daily klines for majors)
   useEffect(() => {
+    const MAJORS = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT']
+
     const fetchPerformance = async () => {
       try {
-        const data = await api.fetchPerformance()
-        setPerformanceData(data.data)
+        const data = await api.fetchPerformanceHistory(MAJORS, 'D', 365)
+        const perfData = Object.entries(data.symbols).map(([symbol, klines]) => ({
+          symbol,
+          klines: klines
+            .map((k: string[]) => ({
+              time: Math.floor(Number(k[0]) / 1000),
+              open: Number(k[1]),
+              high: Number(k[2]),
+              low: Number(k[3]),
+              close: Number(k[4]),
+              volume: Number(k[5]),
+            }))
+            .sort((a, b) => a.time - b.time),
+        }))
+        setPerformanceData(perfData)
       } catch (error) {
         console.error('Failed to fetch performance data:', error)
       }
@@ -55,8 +70,6 @@ export default function Dashboard() {
 
     if (initialLoad) {
       fetchPerformance()
-      const interval = setInterval(fetchPerformance, 30000)
-      return () => clearInterval(interval)
     }
   }, [initialLoad, setPerformanceData])
 

@@ -71,6 +71,12 @@ export interface ZScoreResponse {
   timestamp: string
 }
 
+export interface PerformanceHistoryResponse {
+  symbols: Record<string, string[][]>  // symbol -> [[timestamp, open, high, low, close, volume, turnover], ...]
+  interval: string
+  timestamp: string
+}
+
 // Local state types
 export type SortBy = 'duration' | 'width' | 'atr'
 export type Method = 'all' | 'bollinger' | 'atr'
