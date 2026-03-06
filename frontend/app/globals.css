@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -10,6 +12,7 @@
 
 html {
   scroll-behavior: smooth;
+  background-color: #0a0e27;
 }
 
 body {
@@ -18,4 +21,189 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background-color: #0a0e27;
+  color: #ffffff;
+}
+
+/* Bloomberg Terminal color scheme */
+:root {
+  --bg-primary: #0a0e27;
+  --bg-secondary: #18181b;
+  --bg-tertiary: #27272a;
+  --text-primary: #ffffff;
+  --text-secondary: #a1a1aa;
+  --text-tertiary: #71717a;
+  --accent-primary: #1e88e5;
+  --accent-success: #4caf50;
+  --accent-danger: #f44336;
+  --accent-warning: #ff9800;
+  --border-color: #27272a;
+}
+
+/* Monospace font for numbers and code */
+.font-mono {
+  font-family: 'IBM Plex Mono', 'Courier New', monospace;
+}
+
+/* Smooth transitions */
+button,
+a {
+  transition: all 0.2s ease-in-out;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0e27;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* Custom utilities for Bloomberg aesthetic */
+@layer components {
+  .card-default {
+    @apply bg-zinc-900 border border-zinc-800 rounded-none;
+  }
+
+  .card-hover {
+    @apply hover:bg-zinc-800 hover:border-zinc-700 transition-all;
+  }
+
+  .text-accent {
+    @apply text-[#1e88e5];
+  }
+
+  .text-success {
+    @apply text-[#4caf50];
+  }
+
+  .text-danger {
+    @apply text-[#f44336];
+  }
+
+  .text-warning {
+    @apply text-[#ff9800];
+  }
+
+  .btn-primary {
+    @apply px-4 py-2 bg-[#1e88e5] text-white font-mono font-semibold rounded-none border border-[#1e88e5] hover:bg-[#2196f3] hover:border-[#2196f3] transition-all cursor-pointer;
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 bg-zinc-800 text-zinc-300 font-mono font-semibold rounded-none border border-zinc-700 hover:bg-zinc-700 hover:border-zinc-600 transition-all cursor-pointer;
+  }
+
+  .input-primary {
+    @apply bg-zinc-900 border border-zinc-700 rounded-none px-3 py-2 font-mono text-white placeholder-zinc-600 focus:outline-none focus:border-[#1e88e5] focus:ring-1 focus:ring-[#1e88e5]/50 transition-all;
+  }
+}
+
+/* Hide scrollbars for tables but keep scrollable */
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Loading spinner animation */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+/* Pulse animation for live indicators */
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Grid layout for responsive dashboard */
+@media (max-width: 1280px) {
+  .grid-cols-2 {
+    @apply grid-cols-1;
+  }
+}
+
+/* Ensure proper contrast for Bloomberg Terminal aesthetic */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-mono font-bold;
+  }
+}
+
+/* Table styling */
+.table-header {
+  @apply bg-zinc-950 border-b border-zinc-800 sticky top-0 z-10;
+}
+
+.table-row {
+  @apply border-b border-zinc-800/50 hover:bg-zinc-900/50 transition-colors;
+}
+
+.table-cell {
+  @apply px-4 py-3 font-mono text-sm;
+}
+
+/* Heatmap grid animations */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.heatmap-cell {
+  @apply transition-all duration-200;
+}
+
+/* Responsive typography */
+@media (max-width: 640px) {
+  h1 {
+    @apply text-2xl;
+  }
+
+  h2 {
+    @apply text-xl;
+  }
+
+  .font-mono {
+    @apply text-sm;
+  }
 }
